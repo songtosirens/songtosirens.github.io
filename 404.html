@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amina Hassan · آمنة حسن</title>
+<meta name="description" content="Amina Hassan. I have my quarrels with theatre. I write for it anyway.">
+<meta name="theme-color" content="#d9c9b4">
+
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-key-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon-key-48.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon-key.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Amiri&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --ink:#4a3a29;
+  --ink-soft:#6b5b47;
+  --gold:#a5854f;
+  --name:#675a4c;
+  --ease:cubic-bezier(.45,.05,.25,1);
+  --open-dur:.95s;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Newsreader',Georgia,serif;
+  background:#d9c9b4;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+@media (pointer:fine){
+  body.sword-on, body.sword-on a, body.sword-on button{cursor:none}
+}
+
+#stage{position:fixed;inset:0;overflow:hidden}
+
+/* ---------- scene (everything that blurs) ---------- */
+#scene{
+  position:absolute;inset:0;
+  transition:filter var(--open-dur) var(--ease), transform var(--open-dur) var(--ease);
+  will-change:filter,transform;
+}
+html.open #scene{filter:blur(16px) saturate(1.03);transform:scale(1.035)}
+
+#bg,#bg img{position:absolute;inset:0;width:100%;height:100%}
+#bg img{object-fit:cover;object-position:center;opacity:0;transition:opacity 1.5s ease-in-out}
+html.ready #bg img{opacity:1}
+
+/* ---------- fog (valley mist, drawn live on canvas) ---------- */
+#fog{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* ---------- name ---------- */
+#nameblock{
+  position:absolute;left:0;right:0;top:35%;
+  display:flex;flex-direction:column;align-items:center;gap:.55em;
+  color:var(--name);
+  text-align:center;
+  opacity:0;
+  transition:opacity 1.1s ease-in-out .25s;
+  text-shadow:0 1px 22px rgba(255,250,240,.35);
+}
+html.ready #nameblock{opacity:1}
+html.open #nameblock{opacity:0;transition:opacity .55s ease-in-out}
+#name-latin{
+  font-size:clamp(27px,3.1vw,42px);
+  font-weight:400;
+  letter-spacing:.18em;margin-right:-.18em;
+  white-space:nowrap;
+}
+#name-arabic{
+  font-family:'Amiri',serif;
+  font-size:clamp(20px,2.3vw,32px);
+  white-space:nowrap;
+  line-height:1.15;
+}
+
+/* ---------- icons ---------- */
+.icon{
+  position:absolute;
+  border:0;background:none;padding:0;
+  width:var(--w);
+  left:var(--x);top:var(--y);
+  transform:translate(-50%,-50%);
+  -webkit-tap-highlight-color:transparent;
+  transition:left var(--open-dur) var(--ease), top var(--open-dur) var(--ease),
+             width var(--open-dur) var(--ease),
+             opacity .9s var(--ease), filter .9s var(--ease);
+  opacity:0;
+  z-index:30;
+}
+html.ready .icon{opacity:1}
+html.ready .icon.i2{transition-delay:0s}
+.icon:focus{outline:none}
+.icon:focus-visible .sway{filter:drop-shadow(0 0 10px rgba(190,150,80,.85))}
+
+/* entrance stagger */
+html.is-loading .icon{transform:translate(-50%,calc(-50% - 10px))}
+
+.icon .sway{display:block;position:relative;transition:transform .5s var(--ease), filter .55s ease-in-out}
+.icon .float{display:block;will-change:transform}
+.icon img{width:100%;display:block;pointer-events:none;user-select:none;-webkit-user-select:none}
+.icon img.alt{position:absolute;inset:0;opacity:0}
+
+/* hover scale lives on .sway so it composes with the idle float */
+@media (hover:hover) and (pointer:fine){
+  .icon:hover .sway{transform:scale(1.045)}
+  #icon-eye:hover .sway{transform:scale(1.06)}
+}
+
+/* eye: layered open/closed for blink */
+#icon-eye{--x:39.5%;--y:18.5%;--w:clamp(84px,9vw,132px)}
+#icon-eye .look{display:block;transition:transform 1.1s var(--ease)}
+#icon-eye img{transition:opacity .07s linear}
+#icon-eye.blink img.open{opacity:0}
+#icon-eye.blink img.alt{opacity:1}
+
+/* key: hangs from its bow; pendulum motion is driven in JS on .pend */
+#icon-key{--x:63%;--y:22%;--w:clamp(40px,4vw,60px)}
+#icon-key .pend{display:block;transform-origin:50% 3%;will-change:transform}
+@media (hover:hover) and (pointer:fine){
+  #icon-key:hover .sway{
+    transform:scale(1.05);
+    filter:drop-shadow(0 0 14px rgba(208,168,96,.85)) drop-shadow(0 0 32px rgba(208,168,96,.42));
+  }
+}
+#icon-key .turn{display:block;transition:transform .4s var(--ease)}
+#icon-key.turning .turn{transform:rotate(45deg)}
+
+/* lips: idle still, hover smiles, click opens */
+#icon-lips{--x:75%;--y:61%;--w:clamp(52px,5.4vw,78px)}
+#icon-lips img{transition:opacity .22s ease-in-out}
+@media (hover:hover) and (pointer:fine){
+  #icon-lips:hover img.idle{opacity:0}
+  #icon-lips:hover img.smile{opacity:1}
+}
+#icon-lips.speak img.idle,#icon-lips.speak img.smile{opacity:0}
+#icon-lips.speak img.mouth{opacity:1}
+
+/* open-state icon choreography (IDs so they outrank the per-icon home spots) */
+html.open .icon.focused{z-index:40}
+html.open #icon-eye.focused,
+html.open #icon-key.focused,
+html.open #icon-lips.focused{--x:46%;--y:13%}
+html.open .icon:not(.focused){opacity:.22;filter:blur(9px)}
+html.open #icon-eye.focused{--w:clamp(76px,8vw,116px)}
+html.open #icon-lips.focused{--w:clamp(64px,6.6vw,94px)}
+
+/* ---------- veil for text legibility ---------- */
+#veil{
+  position:absolute;inset:0;z-index:20;
+  background:radial-gradient(ellipse 62% 52% at 50% 44%, rgba(250,244,233,.42) 0%, rgba(250,244,233,.16) 55%, rgba(250,244,233,0) 78%);
+  opacity:0;pointer-events:none;
+  transition:opacity var(--open-dur) var(--ease);
+}
+html.open #veil{opacity:1;pointer-events:auto}
+
+/* ---------- panels ---------- */
+.panel{
+  position:absolute;left:50%;top:25%;
+  transform:translate(-50%,0) translateY(14px);
+  width:min(600px,88vw);
+  max-height:64%;
+  overflow-y:auto;
+  scrollbar-width:none;
+  z-index:25;
+  color:var(--ink);
+  text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .75s var(--ease), transform .75s var(--ease);
+}
+.panel::-webkit-scrollbar{display:none}
+.panel.active{
+  opacity:1;pointer-events:auto;
+  transform:translate(-50%,0) translateY(0);
+  transition-delay:.28s;
+}
+.panel p{
+  font-size:clamp(16px,1.35vw,19px);
+  line-height:1.85;
+  font-weight:400;
+}
+.panel p + p{margin-top:1.6em}
+.panel em{font-style:italic}
+
+/* work panel */
+.wgroup{margin-bottom:2.2em}
+.wgroup:last-child{margin-bottom:0}
+.wlabel{
+  font-variant:all-small-caps;
+  letter-spacing:.22em;
+  font-size:clamp(15px,1.2vw,17px);
+  font-weight:700;
+  color:var(--gold);
+  margin-bottom:.9em;
+}
+.wgroup a{
+  display:block;
+  color:var(--ink);
+  font-size:clamp(16px,1.35vw,19px);
+  line-height:1.6;
+  margin:0 auto .85em;
+  max-width:92%;
+  text-decoration:none;
+  border-bottom:1px solid rgba(165,133,79,.45);
+  padding-bottom:2px;
+  width:fit-content;
+  transition:color .3s ease-in-out, border-color .3s ease-in-out;
+}
+.wgroup a:hover{color:#8a6b3f;border-color:rgba(165,133,79,.9)}
+
+/* contact panel */
+#panel-contact p{font-size:clamp(17px,1.5vw,21px)}
+#panel-contact a{
+  color:var(--ink);
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-decoration-color:rgba(165,133,79,.55);
+  text-underline-offset:5px;
+  font-variation-settings:'wght' 400;
+  transition:color .3s ease-in-out, text-decoration-color .3s ease-in-out, font-variation-settings .3s ease-in-out;
+}
+#panel-contact a:hover,#panel-contact a:focus-visible{
+  color:var(--gold);
+  text-decoration-color:rgba(165,133,79,.9);
+  font-variation-settings:'wght' 560;
+}
+
+/* ---------- sword cursor (tip is the hotspot, pointing up like a classic cursor) ---------- */
+#sword{
+  position:fixed;left:0;top:0;
+  width:118px;
+  z-index:90;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .4s ease-in-out;
+  transform-origin:5.6% 37.7%;
+  will-change:transform;
+  display:none;
+}
+body.sword-on #sword{display:block}
+
+/* ---------- mobile ---------- */
+@media (max-width:700px), (orientation:portrait) and (max-width:920px){
+  #bg img{object-position:56% 50%}
+  #icon-eye{--x:26%;--y:15%;--w:clamp(72px,17vw,96px)}
+  #icon-key{--x:74%;--y:18%;--w:clamp(34px,8vw,46px)}
+  #icon-lips{--x:62%;--y:56%;--w:clamp(46px,11vw,62px)}
+  #nameblock{top:37.5%}
+  #name-latin{font-size:clamp(24px,7vw,32px)}
+  #name-arabic{font-size:clamp(18px,5.2vw,24px)}
+  html.open #icon-eye.focused,
+  html.open #icon-key.focused,
+  html.open #icon-lips.focused{--x:50%;--y:11.5%}
+  .panel{top:21%;max-height:62%}
+  .panel p{font-size:15.5px;line-height:1.9}
+  .wgroup a{font-size:15.5px}
+  #panel-contact p{font-size:16.5px}
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  #scene,#nameblock,.icon,.panel,#veil{transition-duration:.2s}
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="scene">
+    <div id="bg">
+      <img src="assets/img/wallpaper_day.jpg" alt="Arab Saleem under a wide daytime sky: a hillside village with a minaret, thin clouds drifting overhead">
+    </div>
+    <canvas id="fog" aria-hidden="true"></canvas>
+  </div>
+
+  <div id="nameblock" aria-hidden="false">
+    <div id="name-latin">Amina Hassan</div>
+    <div id="name-arabic" lang="ar" dir="rtl">آمِــنـــــــة حــــســـــن</div>
+  </div>
+
+  <div id="veil" aria-hidden="true"></div>
+
+  <section class="panel" id="panel-about" aria-label="About Amina">
+    <p>I have my quarrels with theatre. I write for it anyway. For the most part, I have been far from Arab Saleem, my village in Southern Lebanon. I'll write from it anyway.</p>
+    <p>Mostly, I deal in text, taking notes with permanent markers, guest editing for the theatre section of <em>Rusted Radishes</em>, a Beirut-based literary magazine, or sitting with friends over their pages, looking for the architecture underneath.</p>
+  </section>
+
+  <section class="panel" id="panel-work" aria-label="Work">
+    <div class="wgroup">
+      <div class="wlabel">Read</div>
+      <a href="https://www.bellatriste.de/product-page/71" target="_blank" rel="noopener">BELLA triste #71 | BELLA triste</a>
+      <a href="https://rustedradishes.com/heres-my-house-it-is-not-mine/" target="_blank" rel="noopener">Here&rsquo;s My House: It is Not mine - Rusted Radishes</a>
+      <a href="https://nereview.com/issue/vol-43-no-2-2022/" target="_blank" rel="noopener">Vol. 43, No. 2 &ndash; New England Review</a>
+    </div>
+    <div class="wgroup">
+      <div class="wlabel">Listen</div>
+      <a href="https://radiocorax.de/nachmittag-der-hand-hoerspiel/" target="_blank" rel="noopener">Nachmittag der Hand &ndash; H&ouml;rspiel &ndash; Radio CORAX</a>
+    </div>
+    <div class="wgroup">
+      <div class="wlabel">Watch</div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-contact" aria-label="Contact">
+    <p><a href="mailto:1amina7hassan@gmail.com">Contact me</a></p>
+  </section>
+
+  <button class="icon" id="icon-eye" aria-label="About" data-panel="panel-about">
+    <span class="sway"><span class="float"><span class="look">
+      <img class="open" src="assets/img/eye_open.png" alt="">
+      <img class="alt" src="assets/img/eye_closed.png" alt="">
+    </span></span></span>
+  </button>
+
+  <button class="icon i2" id="icon-key" aria-label="Work" data-panel="panel-work">
+    <span class="sway"><span class="float"><span class="pend"><span class="turn">
+      <img src="assets/img/key.png" alt="">
+    </span></span></span></span>
+  </button>
+
+  <button class="icon i3" id="icon-lips" aria-label="Contact" data-panel="panel-contact">
+    <span class="sway"><span class="float"><span style="position:relative;display:block">
+      <img class="idle" src="assets/img/lips_idle.png" alt="">
+      <img class="alt smile" src="assets/img/lips_smile.png" alt="">
+      <img class="alt mouth" src="assets/img/lips_open.png" alt="">
+    </span></span></span>
+  </button>
+</div>
+
+<img id="sword" src="assets/img/cursor_sword.png" alt="" aria-hidden="true">
+
+<script>
+(function(){
+  var html=document.documentElement, body=document.body;
+  var fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- load-in: fade the homepage, then start idle life ---------- */
+  var bgimg=document.querySelector('#bg img');
+  var settle=function(){
+    if(!html.classList.contains('is-loading'))return;
+    html.classList.remove('is-loading');
+    html.classList.add('ready');
+    setTimeout(function(){
+      html.classList.add('anim');startBlinkLoop();startWander();
+      st.textContent=''; /* entrance stagger done: hand transitions back to the base rules */
+    },1700);
+  };
+  Promise.all([
+    (bgimg.decode?bgimg.decode().catch(function(){}):Promise.resolve()),
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve())
+  ]).then(function(){setTimeout(settle,150);});
+  setTimeout(settle,3200); /* fallback if a font hangs */
+
+  /* stagger icon entrances */
+  var icons=[document.getElementById('icon-eye'),document.getElementById('icon-key'),document.getElementById('icon-lips')];
+  icons.forEach(function(ic,i){ic.style.transitionDelay='0s';});
+  var st=document.createElement('style');
+  st.textContent='html.ready #icon-eye{transition:opacity 1.1s var(--ease) .55s, transform 1.3s var(--ease) .55s, left var(--open-dur) var(--ease), top var(--open-dur) var(--ease), width var(--open-dur) var(--ease), filter .9s var(--ease)}'+
+                 'html.ready #icon-key{transition:opacity 1.1s var(--ease) .75s, transform 1.3s var(--ease) .75s, left var(--open-dur) var(--ease), top var(--open-dur) var(--ease), width var(--open-dur) var(--ease), filter .9s var(--ease)}'+
+                 'html.ready #icon-lips{transition:opacity 1.1s var(--ease) .95s, transform 1.3s var(--ease) .95s, left var(--open-dur) var(--ease), top var(--open-dur) var(--ease), width var(--open-dur) var(--ease), filter .9s var(--ease)}'+
+                 'html.open .icon{transition-delay:0s !important}';
+  document.head.appendChild(st);
+
+  /* ---------- bilingual name: match Arabic width to Latin ---------- */
+  function matchName(){
+    var la=document.getElementById('name-latin'), ar=document.getElementById('name-arabic');
+    ar.style.fontSize='';
+    var lw=la.getBoundingClientRect().width, aw=ar.getBoundingClientRect().width;
+    if(lw>0&&aw>0){
+      var cur=parseFloat(getComputedStyle(ar).fontSize);
+      ar.style.fontSize=(cur*lw/aw).toFixed(2)+'px';
+    }
+  }
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){requestAnimationFrame(matchName);});}
+  window.addEventListener('resize',function(){clearTimeout(matchName._t);matchName._t=setTimeout(matchName,120);});
+
+  /* ---------- eye life: frequent random blinks + wandering gaze ---------- */
+  var eye=document.getElementById('icon-eye');
+  var blinkT=null;
+  function blinkOnce(dur){
+    eye.classList.add('blink');
+    setTimeout(function(){eye.classList.remove('blink');},dur||130);
+  }
+  function startBlinkLoop(){
+    if(reduced)return;
+    (function loop(){
+      blinkT=setTimeout(function(){
+        blinkOnce(115);
+        if(Math.random()<0.22)setTimeout(function(){blinkOnce(100);},265);
+        loop();
+      },2600+Math.random()*3400);
+    })();
+  }
+  var look=eye.querySelector('.look');
+  var wanderT=null;
+  function startWander(){
+    if(reduced)return;
+    (function w(){
+      wanderT=setTimeout(function(){
+        if(!eye.matches(':hover')&&!html.classList.contains('open')){
+          var dx=(Math.random()*8-4).toFixed(1), dy=(Math.random()*5-2.5).toFixed(1);
+          look.style.transition='transform 1.1s var(--ease)';
+          look.style.transform='translate('+dx+'px,'+dy+'px)';
+        }
+        w();
+      },2400+Math.random()*2400);
+    })();
+  }
+  if(fine){
+    eye.addEventListener('pointermove',function(e){
+      var r=eye.getBoundingClientRect();
+      var dx=(e.clientX-(r.left+r.width/2))/r.width, dy=(e.clientY-(r.top+r.height/2))/r.height;
+      look.style.transition='transform .45s var(--ease)';
+      look.style.transform='translate('+(dx*7).toFixed(1)+'px,'+(dy*5).toFixed(1)+'px)';
+    });
+    eye.addEventListener('pointerleave',function(){
+      look.style.transition='transform 1.1s var(--ease)';
+      look.style.transform='translate(0,0)';
+    });
+  }
+
+  /* ---------- key: pendulum handled in the shared loop; hover leans it toward the hand ---------- */
+  var key=document.getElementById('icon-key');
+  var pend=key.querySelector('.pend');
+  var keyHover=false, keyBlend=0, keyLean=0;
+  if(fine){
+    key.addEventListener('pointerenter',function(){keyHover=true;});
+    key.addEventListener('pointerleave',function(){keyHover=false;});
+    key.addEventListener('pointermove',function(e){
+      var r=key.getBoundingClientRect();
+      keyLean=Math.max(-12,Math.min(12,(e.clientX-(r.left+r.width/2))*0.35));
+    });
+  }
+
+  /* ---------- panels ---------- */
+  var current=null;
+  var lips=document.getElementById('icon-lips');
+  function openPanel(id,icon){
+    icons.forEach(function(ic){ic.classList.toggle('focused',ic===icon);});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id===id);});
+    html.classList.add('open');
+    current=id;
+  }
+  function closePanel(){
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+    html.classList.remove('open');
+    setTimeout(function(){icons.forEach(function(ic){ic.classList.remove('focused');});},60);
+    current=null;
+  }
+  eye.addEventListener('click',function(){
+    if(current==='panel-about'){closePanel();return;}
+    blinkOnce(140);
+    setTimeout(function(){openPanel('panel-about',eye);},150);
+  });
+  key.addEventListener('click',function(){
+    if(current==='panel-work'){closePanel();return;}
+    key.classList.add('turning');
+    setTimeout(function(){key.classList.remove('turning');},430);
+    setTimeout(function(){openPanel('panel-work',key);},210);
+  });
+  lips.addEventListener('click',function(){
+    if(current==='panel-contact'){closePanel();return;}
+    lips.classList.add('speak');
+    setTimeout(function(){lips.classList.remove('speak');},560);
+    setTimeout(function(){openPanel('panel-contact',lips);},240);
+  });
+  document.getElementById('veil').addEventListener('click',closePanel);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&current)closePanel();});
+
+  /* ---------- sword cursor: tip pinned to the pointer, blade sweeping down-right ---------- */
+  var sword=document.getElementById('sword');
+  var BASE=58, TIPX=0.056, TIPY=0.377;
+  var sx=innerWidth/2, sy=innerHeight/2, tx=sx, ty=sy, tilt=0, tiltT=0, lastX=null, lastT=0, seen=false;
+  if(fine&&!reduced){
+    body.classList.add('sword-on');
+    document.addEventListener('pointermove',function(e){
+      tx=e.clientX;ty=e.clientY;
+      var now=performance.now();
+      if(lastX!==null&&now>lastT){
+        var vx=(e.clientX-lastX)/(now-lastT);
+        tiltT=Math.max(-8,Math.min(8,vx*15));
+      }
+      lastX=e.clientX;lastT=now;
+      if(!seen){seen=true;sx=tx;sy=ty;sword.style.opacity=1;}
+      fogMove(e);
+    });
+    document.addEventListener('pointerleave',function(){sword.style.opacity=0;seen=false;lastX=null;fogTarget=0;});
+    document.addEventListener('pointerenter',function(){if(seen)sword.style.opacity=1;});
+  }
+
+  /* ---------- valley fog: layered drifting wisps on a low-res canvas ---------- */
+  var fogCv=document.getElementById('fog'), fogCtx=null, P=[], RES=0.5;
+  var fogE=0, fogTarget=0, lift=0, fogX=innerWidth/2, scx=innerWidth/2, fogY=innerHeight*0.8, scy=innerHeight*0.8;
+
+  function fogSprite(w,h,lobes){
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    var x=c.getContext('2d');
+    lobes.forEach(function(L){ /* [cx,cy,rx,ry,alpha] as fractions */
+      x.save();
+      x.translate(L[0]*w,L[1]*h);
+      x.scale(L[2]*w,L[3]*h);
+      var g=x.createRadialGradient(0,0,0,0,0,1);
+      g.addColorStop(0,'rgba(172,194,220,'+L[4]+')');
+      g.addColorStop(.55,'rgba(172,194,220,'+(L[4]*.42)+')');
+      g.addColorStop(1,'rgba(172,194,220,0)');
+      x.fillStyle=g;
+      x.beginPath();x.arc(0,0,1,0,6.2832);x.fill();
+      x.restore();
+    });
+    return c;
+  }
+
+  function buildFog(){
+    var vw=innerWidth, vh=innerHeight;
+    fogCv.width=Math.round(vw*RES);
+    fogCv.height=Math.round(vh*RES);
+    fogCtx=fogCv.getContext('2d');
+    fogCtx.setTransform(RES,0,0,RES,0,0);
+    if(P.length)return;
+    var streak=fogSprite(256,96,[[.30,.52,.30,.42,.62],[.52,.44,.34,.50,.48],[.72,.55,.26,.38,.58],[.50,.50,.50,.52,.26]]);
+    var billow=fogSprite(192,144,[[.42,.60,.34,.40,.58],[.60,.44,.28,.36,.48],[.32,.42,.22,.30,.40],[.68,.62,.24,.32,.48]]);
+    var n=Math.max(38,Math.min(60,Math.round(vw/34)));
+    for(var i=0;i<n;i++){
+      var band=i/n;                       /* 0 = lowest, 1 = highest wisps */
+      var isStreak=Math.random()<0.68;
+      P.push({
+        spr:isStreak?streak:billow,
+        bx:0.03+Math.random()*0.94,
+        by:0.94-band*0.26+(Math.random()*0.05-0.025),  /* y home: 68%..96% of vh */
+        w:(isStreak?(0.16+Math.random()*0.20):(0.10+Math.random()*0.12)),
+        hr:isStreak?(0.17+Math.random()*0.13):(0.42+Math.random()*0.14),
+        amax:(0.46-band*0.18)*(0.75+Math.random()*0.5),
+        ti:Math.random()*0.72,            /* stagger threshold: a few wisps first */
+        e:0,                              /* per-wisp energy: grows with the fog, fades at its own pace */
+        kd:0.004+Math.random()*0.004,
+        li:0.5+Math.random(),             /* how strongly it lifts on dissipate */
+        sd:(Math.random()<0.5?-1:1)*(0.4+Math.random()),
+        s1:0.6+Math.random()*0.8,s2:0.6+Math.random()*0.8,s3:0.6+Math.random()*0.8,
+        p1:Math.random()*6.28,p2:Math.random()*6.28,p3:Math.random()*6.28,p4:Math.random()*6.28
+      });
+    }
+  }
+  if(fine&&!reduced){
+    buildFog();
+    window.addEventListener('resize',function(){clearTimeout(buildFog._t);buildFog._t=setTimeout(buildFog,150);});
+  }
+  function fogMove(e){
+    fogX=e.clientX;
+    fogY=e.clientY;
+    fogTarget=(e.clientY>innerHeight*0.58&&!html.classList.contains('open'))?1:0;
+  }
+  function smoothstep(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);}
+
+  /* ---------- one shared animation loop ---------- */
+  var t0=performance.now(), prev=t0;
+  var feF=document.querySelector('#icon-eye .float'),
+      fkF=document.querySelector('#icon-key .float'),
+      flF=document.querySelector('#icon-lips .float');
+  (function raf(now){
+    requestAnimationFrame(raf);
+    var t=(now-t0)/1000;
+    var dt=Math.min(0.05,(now-prev)/1000);prev=now;
+    var k60=dt*60;
+
+    /* icons: suspended-in-air drift + key pendulum (all devices) */
+    if(!reduced&&html.classList.contains('anim')){
+      feF.style.transform='translate('+(Math.sin(t*.30+1.3)*3.4+Math.sin(t*.52+.4)*1.5).toFixed(2)+'px,'+(Math.sin(t*.24+2.1)*2.8+Math.sin(t*.45)*1.3).toFixed(2)+'px)';
+      fkF.style.transform='translate('+(Math.sin(t*.27+4.2)*2.6+Math.sin(t*.47+2.8)*1.2).toFixed(2)+'px,'+(Math.sin(t*.21+.9)*2.2+Math.sin(t*.41+3.7)*1.1).toFixed(2)+'px)';
+      flF.style.transform='translate('+(Math.sin(t*.26+2.6)*3.0+Math.sin(t*.44+1.1)*1.4).toFixed(2)+'px,'+(Math.sin(t*.22+5.0)*2.5+Math.sin(t*.49+.2)*1.2).toFixed(2)+'px)';
+      keyBlend+=((keyHover?1:0)-keyBlend)*(1-Math.pow(1-.07,k60));
+      var swing=8.2*Math.sin(t*1.32)+1.3*Math.sin(t*2.9+.7);
+      pend.style.transform='rotate('+((1-keyBlend)*swing+keyBlend*keyLean).toFixed(2)+'deg)';
+    }
+
+    if(fine&&!reduced){
+      /* sword follow + eased tilt */
+      sx+=(tx-sx)*0.55; sy+=(ty-sy)*0.55;
+      tilt+=(tiltT-tilt)*0.10; tiltT*=0.94;
+      var bob=Math.sin(t*1.1)*1.0;
+      sword.style.transform='translate('+(sx-sword.offsetWidth*TIPX)+'px,'+(sy-sword.offsetHeight*TIPY)+'px) rotate('+(BASE+tilt+bob*0.5)+'deg)';
+
+      /* fog energy: gathers over ~3s while the hand rests in the village, lifts apart over ~4s after it leaves */
+      if(html.classList.contains('open'))fogTarget=0;
+      var kE=fogTarget>fogE?0.016:0.008;
+      fogE+=(fogTarget-fogE)*(1-Math.pow(1-kE,k60));
+      lift+=((fogTarget>0?0:1)-lift)*(1-Math.pow(1-.008,k60));
+      scx+=(fogX-scx)*(1-Math.pow(1-.06,k60));
+      scy+=(fogY-scy)*(1-Math.pow(1-.06,k60));
+
+      var vw=innerWidth, vh=innerHeight;
+      fogCtx.clearRect(0,0,vw,vh);
+      for(var i=0;i<P.length;i++){
+        var p=P[i];
+        var target=smoothstep((fogE-p.ti)/(1-p.ti*0.92));
+        p.e+=(target-p.e)*(1-Math.pow(1-(target>p.e?0.035:p.kd),k60));
+        if(p.e<=0.004)continue;
+        var drift=(Math.sin(t*0.050*p.s1+p.p1)*vw*0.045+Math.sin(t*0.023*p.s2+p.p2)*vw*0.065)*(1-0.55*fogE);
+        var x=p.bx*vw+drift+(scx-p.bx*vw)*0.5*fogE+lift*p.sd*vw*0.03;
+        var y=p.by*vh+Math.sin(t*0.07*p.s3+p.p3)*vh*0.012+(scy-p.by*vh)*0.35*fogE-lift*p.li*vh*0.05;
+        var dxn=(x-scx)/(vw*0.17), dyn=(y-scy)/(vh*0.16);
+        var prox=0.10+0.90*Math.exp(-(dxn*dxn+dyn*dyn));
+        var a=p.amax*p.e*prox*(0.82+0.18*Math.sin(t*0.13*p.s3+p.p4));
+        if(a<=0.004)continue;
+        var w=p.w*vw*(1+0.16*Math.sin(t*0.10*p.s2+p.p2));
+        var h=w*p.hr*(1+0.20*Math.sin(t*0.08*p.s1+p.p3));
+        fogCtx.globalAlpha=a;
+        fogCtx.drawImage(p.spr,x-w/2,y-h/2,w,h);
+      }
+      fogCtx.globalAlpha=1;
+    }
+  })(t0);
+})();
+</script>
+</body>
+</html>
